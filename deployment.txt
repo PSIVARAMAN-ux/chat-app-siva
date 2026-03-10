@@ -1,163 +1,114 @@
-Render Deployment Guide (Step by Step)
+Render Deployment Runbook (Verified)
 Project: Chat-app
-Checked on: March 10, 2026
+Last updated: March 10, 2026
 
 ==================================================
-0) Deployment Readiness Status (Already Checked)
+0) Current Stable Baseline
 ==================================================
-1. Dependency install check:
-   - Command used: pip install --dry-run -r requirements.txt
-   - Result: PASS
-
-2. Python compile check:
-   - Key app/routes/tests compiled successfully
-   - Result: PASS
-
-3. Workflow tests:
+1. Service: Render Web Service (Python)
+2. Runtime: PYTHON_VERSION=3.14.3
+3. Start command:
+   gunicorn --bind 0.0.0.0:$PORT --worker-class gthread --threads 100 --workers 1 app:app
+4. Database: Render PostgreSQL via DATABASE_URL
+5. Calls: STUN-only currently (TURN optional for higher reliability)
+6. Last checks completed:
    - test_workflow.py: PASS
    - test_sockets.py: PASS
 
-4. Render blueprint file:
-   - render.yaml exists and is usable.
-
-5. Important project hygiene:
-   - .gitignore added to avoid pushing venv, local DB, logs, runtime uploads.
-
 ==================================================
-1) Important Rules Before You Upload
+1) Important Rules Before Push/Deploy
 ==================================================
-1. Do NOT upload your current local venv folder.
-   - Keep only requirements.txt, not venv/.
-2. Do NOT upload local runtime DB files (instance/chat.db).
-3. Do NOT upload local logs.
-4. Do NOT upload user-generated upload files from static/uploads.
-5. Render deploys from GitHub repository (recommended), not from your local venv.
+1. Do NOT commit local venv folder.
+2. Do NOT commit local SQLite DB files.
+3. Do NOT commit logs or runtime uploads.
+4. Keep secrets only in Render Environment variables.
 
 ==================================================
-2) What You Need Accounts For
+2) GitHub Sync (PowerShell)
 ==================================================
-1. GitHub account
-2. Render account (sign in with GitHub is easiest)
+Run inside this project folder:
 
-==================================================
-3) Prepare GitHub Repository (PowerShell)
-==================================================
-Run these commands inside project folder:
-
-git init
 git add .
-git commit -m "Prepare Render deployment"
-git branch -M main
-git remote add origin YOUR_GITHUB_REPO_URL
-git push -u origin main
-
-Notes:
-1. Because .gitignore is set, venv/local DB/logs/uploads will not be pushed.
-2. If Git says identity missing:
-   git config --global user.name "Your Name"
-   git config --global user.email "you@example.com"
+git commit -m "Your update message"
+git push origin main
 
 ==================================================
-4) Sign In to Render and Connect Repo
+3) Render Deploy Path
 ==================================================
-1. Go to https://render.com
-2. Sign in (prefer "Continue with GitHub")
-3. In Render dashboard click: New + -> Blueprint
-4. Choose your GitHub repo
-5. Render will detect render.yaml automatically
-6. Click Apply
+1. Render Dashboard -> Web Service -> chat-app-siva
+2. Manual Deploy -> Deploy latest commit
+3. Wait for green status: "Deploy live"
+4. Verify in Logs:
+   - "Starting gunicorn"
+   - "Listening at: http://0.0.0.0:<port>"
+   - "Your service is live"
 
 ==================================================
-5) Environment Variables You Must Set
+4) Required Environment Variables
 ==================================================
-Minimum required:
 1. SECRET_KEY
-   - Already auto-generated in render.yaml (good).
+   - Keep existing generated value (do not rotate unless needed).
+2. SOCKETIO_CORS_ALLOWED_ORIGINS
+   - Set to your live URL:
+     https://chat-app-siva.onrender.com
+3. DATABASE_URL
+   - Set to Render PostgreSQL Internal Database URL.
+   - App auto-normalizes postgres/postgresql URL for psycopg.
 
-Strongly recommended:
-2. DATABASE_URL
-   - Use Render PostgreSQL for persistence.
-   - If not set, app falls back to SQLite (data may be lost on redeploy/restart).
+Recommended:
+4. WEBRTC_ICE_SERVERS
+   - STUN-only (free, lower reliability):
+     [{"urls":"stun:stun.l.google.com:19302"},{"urls":"stun:stun1.l.google.com:19302"}]
+   - STUN + TURN (best reliability, TURN is usually paid):
+     [{"urls":"stun:stun.l.google.com:19302"},{"urls":["turn:TURN_HOST:3478?transport=udp","turn:TURN_HOST:3478?transport=tcp"],"username":"TURN_USER","credential":"TURN_PASS"}]
+5. CALL_TIMEOUT_SECONDS
+   - 30 (minimum supported is 10)
 
-For call reliability / scale:
-3. WEBRTC_ICE_SERVERS (JSON string with STUN/TURN list)
-   Example:
-   [{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:YOUR_TURN_HOST:3478","username":"TURN_USER","credential":"TURN_PASS"}]
-
-4. CALL_TIMEOUT_SECONDS
-   - Optional, default is 30.
-
-5. SOCKETIO_CORS_ALLOWED_ORIGINS
-   - Set to your Render app URL in production.
-   Example:
-   https://your-app-name.onrender.com
-
-6. SOCKETIO_MESSAGE_QUEUE (optional, for multi-instance scaling)
-   - Redis URL, only needed when you scale beyond one instance.
+Optional (only for multi-instance scaling):
+6. SOCKETIO_MESSAGE_QUEUE
+   - Redis URL
 
 ==================================================
-6) Database Recommendation (Very Important)
+5) Post-Deploy Verification (Must Pass)
 ==================================================
-Recommended production path:
-1. In Render dashboard: New + -> PostgreSQL
-2. Create DB service
-3. Copy Internal Database URL
-4. Add as DATABASE_URL env var in your web service
-5. Redeploy
-
-Why:
-1. SQLite in instance/ is local filesystem data.
-2. On Render, local filesystem is not reliable long-term for persistent app data.
+1. Open app URL and hard refresh browser.
+2. Register/login works.
+3. Chat send/receive works for two users.
+4. Socket updates are live.
+5. Voice call test:
+   - Wi-Fi to Wi-Fi
+   - Mobile network to Wi-Fi (may fail on STUN-only)
+6. Video call test (optional on STUN-only).
 
 ==================================================
-7) Deploy and Verify
+6) Production Checklist
 ==================================================
-1. Open your web service -> Manual Deploy -> Deploy latest commit (or auto deploy)
-2. Wait until status is Live
-3. Open service URL
-4. Verify:
-   - Registration/Login works
-   - Sending messages works
-   - Socket connection works
-   - Call signaling works (test with 2 users)
+[ ] Events page latest item is "Deploy live" (green)
+[ ] No startup errors in Render logs
+[ ] DATABASE_URL points to Render Postgres (not SQLite fallback)
+[ ] SECRET_KEY present and non-default
+[ ] CORS origin set to final Render URL
+[ ] Workflow tests pass locally before major releases
+[ ] Backups/export plan for PostgreSQL is documented
+[ ] TURN decision documented (enabled or deferred)
 
 ==================================================
-8) Post-Deployment Checklist
+7) Known Limitations
 ==================================================
-1. Keep Auto Deploy enabled.
-2. Use Render logs to watch errors.
-3. Rotate SECRET_KEY only if needed.
-4. Add TURN server credentials for stable voice/video in real networks.
-5. If scaling to multiple instances, set SOCKETIO_MESSAGE_QUEUE (Redis).
+1. STUN-only calls can have one-way audio/silence on strict NAT/mobile networks.
+2. Free Render instances may sleep and wake slowly.
+3. Local filesystem is not persistent storage for production data.
 
 ==================================================
-9) Troubleshooting Quick Fixes
+8) Release Tag Procedure (Stable Snapshot)
 ==================================================
-Issue: Build fails on dependencies
-1. Re-check requirements.txt in repo
-2. Ensure no local venv files are committed
+Use this when the app is stable and tested:
 
-Issue: App starts but login/messages fail
-1. Check DATABASE_URL configuration
-2. Check Render logs for SQLAlchemy errors
+git add deployment.txt DEPLOYMENT.md render_env_template.txt
+git commit -m "docs: align Render deployment runbook and production checklist"
+git tag -a v1.0.0-stable -m "Stable Render deployment baseline (2026-03-10)"
+git push origin main
+git push origin v1.0.0-stable
 
-Issue: Calls ring but do not connect
-1. Set WEBRTC_ICE_SERVERS with TURN server
-2. Verify browser mic/camera permissions
-
-Issue: 403 on POST/API
-1. Ensure CSRF token is being sent from frontend
-2. Clear browser cookies and login again
-
-==================================================
-10) Current Project Files Relevant to Render
-==================================================
-1. render.yaml
-2. requirements.txt
-3. app.py
-4. config.py
-5. routes/
-6. templates/
-7. static/
-
-This project is deployment-ready on Render with the above settings.
+Note:
+If tag already exists, create a new one like v1.0.1-stable.

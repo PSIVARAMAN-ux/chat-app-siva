@@ -1,31 +1,67 @@
-# Render.com Deployment Guide
+# Render Deployment Guide
 
-To deploy this Flask Chat App to **Render**, follow these simple steps using GitHub:
+Last verified: March 10, 2026
 
-## 1. Push Code to GitHub
-Render pulls your application directly from GitHub, so any time you push an update to your code, your website updates automatically.
-1. Create a **New Repository** on GitHub.
-2. Open your terminal in this project folder and run:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git branch -M main
-   git remote add origin YOUR_GITHUB_URL
-   git push -u origin main
-   ```
+This project is live on Render and uses:
+- Python `3.14.3` (from `render.yaml`)
+- Gunicorn (`gthread` worker)
+- PostgreSQL via `DATABASE_URL`
 
-## 2. Connect to Render
-1. Create a free account at [Render.com](https://render.com).
-2. Go to your Dashboard and click **New > Blueprint**.
-   *(We have already included a `render.yaml` Blueprint file in this project, meaning Render will fully configure itself!)*
-3. Connect your GitHub account and select your Chat App repository.
-4. Click **Apply**.
+## 1. Push Updates
+Render deploys from GitHub. For every change:
 
-## 3. Wait for Build
-Render will now automatically:
-- Download Python 3.10
-- Install all dependencies (including `gunicorn`) from `requirements.txt`.
-- Set up your `.env` variables and start a production server.
+```bash
+git add .
+git commit -m "Your change message"
+git push origin main
+```
 
-Once the console logs say `Build Successful`, click the URL at the top of your dashboard to view your live site!
+## 2. Deploy on Render
+1. Open your Render Web Service.
+2. Click **Manual Deploy -> Deploy latest commit** (or use Auto Deploy).
+3. Wait for **Deploy live**.
+
+Expected startup logs:
+- `Starting gunicorn`
+- `Listening at: http://0.0.0.0:<PORT>`
+- `Your service is live`
+
+## 3. Environment Variables
+Required:
+- `SECRET_KEY` (set in Render, never commit real value)
+- `SOCKETIO_CORS_ALLOWED_ORIGINS` (your final app URL)
+- `DATABASE_URL` (Render PostgreSQL internal URL)
+
+Recommended:
+- `WEBRTC_ICE_SERVERS`
+  - STUN-only:
+    ```text
+    [{"urls":"stun:stun.l.google.com:19302"},{"urls":"stun:stun1.l.google.com:19302"}]
+    ```
+  - STUN + TURN (better reliability across mobile networks):
+    ```text
+    [{"urls":"stun:stun.l.google.com:19302"},{"urls":["turn:TURN_HOST:3478?transport=udp","turn:TURN_HOST:3478?transport=tcp"],"username":"TURN_USER","credential":"TURN_PASS"}]
+    ```
+- `CALL_TIMEOUT_SECONDS=30`
+- `SOCKETIO_MESSAGE_QUEUE` (only if scaling to multiple instances)
+
+## 4. Verification Checklist
+1. Register/login works.
+2. Chat send/receive works between two users.
+3. Real-time socket updates work.
+4. Voice/video calling tested on at least two network types.
+
+Notes:
+- STUN-only can fail on strict NAT/mobile networks.
+- Add TURN later for production-grade call reliability.
+
+## 5. Release Tag Procedure
+When stable and tested:
+
+```bash
+git add deployment.txt DEPLOYMENT.md render_env_template.txt
+git commit -m "docs: align deployment guide and production checklist"
+git tag -a v1.0.0-stable -m "Stable Render deployment baseline (2026-03-10)"
+git push origin main
+git push origin v1.0.0-stable
+```
