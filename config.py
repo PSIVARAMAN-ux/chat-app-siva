@@ -41,9 +41,22 @@ def _int_env(name, default):
     except (TypeError, ValueError):
         return default
 
+
+def _normalize_database_url(raw_url):
+    if not raw_url:
+        return 'sqlite:///chat.db'
+    url = raw_url.strip()
+    if url.startswith('postgres://'):
+        url = f"postgresql://{url[len('postgres://'):]}"
+    if url.startswith('postgresql://'):
+        # Force psycopg (v3) driver when no explicit PostgreSQL driver is set.
+        url = f"postgresql+psycopg://{url[len('postgresql://'):]}"
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'a_super_secret_key_for_dev'
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///chat.db'
+    SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.environ.get('DATABASE_URL'))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join('static', 'uploads')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024 # 16 MB max limit

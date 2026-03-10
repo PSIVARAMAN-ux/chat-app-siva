@@ -19,7 +19,8 @@ SOCKETIO_CORS_ALLOWED_ORIGINS=https://YOUR-APP-NAME.onrender.com
 ############################################################
 
 # Render PostgreSQL internal connection URL
-# Example: postgresql+psycopg2://user:pass@host:5432/dbname
+# Example: postgresql://user:pass@host:5432/dbname
+# (App auto-converts this to psycopg driver format.)
 DATABASE_URL=REPLACE_WITH_RENDER_POSTGRES_INTERNAL_URL
 
 # ICE server list in JSON format (single line)
@@ -48,4 +49,3 @@ SOCKETIO_MESSAGE_QUEUE=
 # Usually provided automatically by Render
 # PORT=(auto)
 # PYTHON_VERSION=3.10.0
-
