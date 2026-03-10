@@ -358,6 +358,7 @@ body.dark-mode .icon-btn:hover {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .input-wrapper {
@@ -367,6 +368,7 @@ body.dark-mode .icon-btn:hover {
     background: var(--bg-secondary);
     border-radius: 24px;
     padding: 5px 5px 5px 20px;
+    min-width: 0;
 }
 
 .input-wrapper input {
@@ -376,6 +378,7 @@ body.dark-mode .icon-btn:hover {
     color: var(--text-primary);
     outline: none;
     font-size: 15px;
+    min-width: 0;
 }
 
 .send-btn {
@@ -395,6 +398,37 @@ body.dark-mode .icon-btn:hover {
 .send-btn:hover {
     transform: scale(1.05);
     background: var(--accent-hover);
+}
+
+@media (max-width: 768px) {
+    .chat-footer {
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+    }
+
+    .message-form {
+        gap: 6px;
+    }
+
+    .message-form > .icon-btn {
+        font-size: 20px;
+        padding: 8px;
+    }
+
+    .input-wrapper {
+        padding: 4px 4px 4px 12px;
+    }
+
+    .input-wrapper .icon-btn {
+        font-size: 18px;
+        padding: 6px;
+        margin-right: 2px !important;
+    }
+
+    .send-btn {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+    }
 }
 
 .search-results-dropdown {
