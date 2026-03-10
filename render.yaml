@@ -6,7 +6,7 @@ services:
     startCommand: "gunicorn --bind 0.0.0.0:$PORT --worker-class gthread --threads 100 --workers 1 app:app"
     envVars:
       - key: PYTHON_VERSION
-        value: 3.10.0
+        value: 3.14.3
       - key: SECRET_KEY
         generateValue: true
       - key: FLASK_ENV
