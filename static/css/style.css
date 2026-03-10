@@ -1,0 +1,133 @@
+/* ==================
+   Base Variables
+   ================== */
+:root {
+    /* Light Theme */
+    --bg-primary: #ffffff;
+    --bg-secondary: #f0f2f5;
+    --text-primary: #1a1a1a;
+    --text-secondary: #65676b;
+    --accent-color: #0084ff;
+    --accent-hover: #0073e6;
+    --danger: #dc3545;
+    --success: #28a745;
+    
+    /* Chat Specifics */
+    --msg-sent-bg: #dcf8c6;
+    --msg-sent-text: #000;
+    --msg-recv-bg: #fff;
+    --msg-recv-text: #000;
+    --shadow-light: 0 1px 2px rgba(0,0,0,0.1);
+    
+    /* UI Assets */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.3);
+
+    /* Backward-compatible aliases used in inline styles */
+    --bg-color: var(--bg-primary);
+    --text-color: var(--text-primary);
+    --hover-color: #e8eaed;
+    --border-color: rgba(0, 0, 0, 0.12);
+}
+
+/* Dark Theme Variables */
+body.dark-mode {
+    --bg-primary: #1a1a1a;
+    --bg-secondary: #0a0a0a;
+    --text-primary: #ffffff;
+    --text-secondary: #b0b3b8;
+    --accent-color: #0d8bff;
+    --accent-hover: #0073e6;
+    
+    /* Chat Specifics */
+    --msg-sent-bg: #005c4b;
+    --msg-sent-text: #fff;
+    --msg-recv-bg: #202c33;
+    --msg-recv-text: #fff;
+    
+    /* UI Assets */
+    --glass-bg: rgba(32, 44, 51, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --hover-color: #2a2f34;
+    --border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* ==================
+   Global Resets
+   ================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* App Container (Mobile friendly constraints) */
+.app-container {
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh; /* dynamic viewport height */
+    margin: 0 auto;
+    background-color: var(--bg-primary);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Tablet & Desktop Layout logic */
+@media (min-width: 768px) {
+    .app-container {
+        /* On desktop/tablet, containerize it slightly like WhatsApp web or keep full width */
+        max-width: 1440px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.05);
+    }
+}
+
+/* Buttons */
+.btn {
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-primary {
+    background-color: var(--accent-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+/* Utilities */
+.glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+}
+
+a {
+    color: var(--accent-color);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+a:hover {
+    color: var(--accent-hover);
+}

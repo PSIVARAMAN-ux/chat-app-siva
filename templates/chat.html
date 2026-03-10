@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="chat-app-wrapper">
+    <!-- Sidebar / Conversations List -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="user-profile">
+                <!-- User Avatar -->
+                <div class="avatar-placeholder">{{ current_user.username[0] | upper }}</div>
+                <div class="user-info">
+                    <h3>{{ current_user.username }}</h3>
+                    <span class="status-indicator online">Online</span>
+                </div>
+            </div>
+            <div class="sidebar-actions">
+                <button class="icon-btn theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="{{ url_for('auth.logout') }}" class="icon-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+        
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-users" placeholder="Search users...">
+        </div>
+        
+        <div class="sidebar-actions-row" style="padding: 10px 20px; text-align: center;">
+            <button id="new-group-btn" class="secondary-btn" style="width: 100%; padding: 10px; border-radius: 20px; background: var(--hover-color); border: none; color: var(--text-color); cursor: pointer; font-weight: bold;">
+                <i class="fas fa-users"></i> New Group
+            </button>
+        </div>
+
+        <div class="conversations-list" id="conversations-list">
+            <!-- Dynamically populated via JS -->
+            <div class="loading-spinner"></div>
+        </div>
+    </aside>
+
+    <!-- Main Chat Window -->
+    <main class="chat-main" id="chat-main">
+        <!-- Default State -->
+        <div class="no-chat-selected" id="no-chat-selected">
+            <div class="illustration">
+                <i class="fas fa-comments"></i>
+            </div>
+            <h2>Chatify Web</h2>
+            <p>Select a conversation or search for a user to start chatting.</p>
+        </div>
+
+        <!-- Active Chat State -->
+        <div class="active-chat hidden" id="active-chat">
+            <header class="chat-header">
+                <button class="back-btn" id="back-to-sidebar">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="chat-header-info">
+                    <div class="avatar-placeholder small" id="active-chat-avatar"></div>
+                    <div class="chat-title">
+                        <h3 id="active-chat-name">User Name</h3>
+                        <span id="active-chat-status">Last seen recently</span>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <button class="icon-btn" title="Voice Call" id="voice-call-btn" style="margin-right: 5px;">
+                        <i class="fas fa-phone-alt"></i>
+                    </button>
+                    <button class="icon-btn" title="Video Call" id="video-call-btn" style="margin-right: 15px;">
+                        <i class="fas fa-video"></i>
+                    </button>
+                    <button class="icon-btn" title="Snapchat Mode" id="snap-toggle">
+                        <i class="fas fa-ghost"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages populate here -->
+            </div>
+
+            <footer class="chat-footer">
+                <form id="message-form" class="message-form">
+                    <input type="hidden" id="current-convo-id" value="">
+                    
+                    <button type="button" class="icon-btn attach-btn" id="attach-file-btn" title="Send File/Image">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
+                    <!-- Hidden file input -->
+                    <input type="file" id="file-upload" accept="*/*" style="display: none;">
+                    
+                    <div class="input-wrapper">
+                        <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off">
+                        
+                        <!-- Video Recording Preview -->
+                        <div id="video-preview-wrapper" class="hidden" style="position:absolute; bottom:60px; right:10px; width:150px; border-radius:10px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.3); z-index:50;">
+                            <video id="video-preview" autoplay muted playsinline style="width:100%; display:block; background:black;"></video>
+                        </div>
+                        
+                        <!-- Video Record Button -->
+                        <button type="button" class="icon-btn" id="video-btn" title="Hold to Record Video" style="color: var(--text-secondary); margin-right: 5px;">
+                            <i class="fas fa-video"></i>
+                        </button>
+                        
+                        <!-- Microphone button inside or next to input -->
+                        <button type="button" class="icon-btn mic-btn" id="mic-btn" title="Hold to Record Audio" style="color: var(--text-secondary); margin-right: 5px;">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                        
+                        <button type="submit" class="send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<!-- Modal for search results -->
+<div class="search-results-dropdown hidden" id="search-results"></div>
+
+<!-- Create Group Modal -->
+<div id="create-group-modal" class="modal hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center;">
+    <div class="modal-content" style="background: var(--bg-color); border-radius: 15px; padding: 25px; width: 90%; max-width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+        <h2 style="margin-top: 0; color: var(--text-color); margin-bottom: 20px;">Create New Group</h2>
+        
+        <div style="margin-bottom: 20px;">
+            <input type="text" id="group-name-input" placeholder="Group Name" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color);">
+        </div>
+        
+        <h4 style="margin-bottom: 10px; color: var(--text-secondary);">Select Participants</h4>
+        <div id="group-contacts-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 20px; padding: 10px;">
+            <!-- Contacts populate here -->
+            <div style="text-align:center; color: var(--text-secondary);">Loading contacts...</div>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button id="cancel-group-btn" style="padding: 10px 20px; border-radius: 8px; border: none; background: var(--hover-color); color: var(--text-color); cursor: pointer;">Cancel</button>
+            <button id="submit-group-btn" style="padding: 10px 20px; border-radius: 8px; border: none; background: var(--accent-color); color: white; cursor: pointer;">Create Group</button>
+        </div>
+    </div>
+</div>
+
+<!-- Incoming Call Modal -->
+<div id="incoming-call-modal" class="modal hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; display: flex; justify-content: center; align-items: center;">
+    <div class="modal-content" style="background: var(--bg-color); border-radius: 15px; padding: 25px; width: 90%; max-width: 350px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+        <h2 style="margin-top: 0; color: var(--text-color); margin-bottom: 10px;">Incoming Call</h2>
+        <div class="avatar-placeholder" style="margin: 0 auto 15px auto; width: 60px; height: 60px; font-size: 24px;">?</div>
+        <h3 id="caller-name-display" style="color: var(--text-color); margin-bottom: 25px;">User Name</h3>
+        
+        <div style="display: flex; justify-content: center; gap: 20px;">
+            <button id="decline-call-btn" style="width: 50px; height: 50px; border-radius: 50%; border: none; background: #ff3b30; color: white; cursor: pointer; font-size: 20px;"><i class="fas fa-phone-slash"></i></button>
+            <button id="accept-call-btn" style="width: 50px; height: 50px; border-radius: 50%; border: none; background: #34c759; color: white; cursor: pointer; font-size: 20px;"><i class="fas fa-phone"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- Active Call Overlay -->
+<div id="active-call-overlay" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 1500; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <h3 id="active-call-status" style="color: white; position: absolute; top: 20px; z-index: 10;">Calling...</h3>
+    
+    <!-- Remote Video (Full Screen mostly) -->
+    <video id="remote-video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; background: #111;"></video>
+    
+    <!-- Local Video (Picture in Picture) -->
+    <video id="local-video" autoplay muted playsinline style="position: absolute; bottom: 100px; right: 20px; width: 120px; height: 160px; object-fit: cover; border-radius: 12px; background: #333; box-shadow: 0 4px 10px rgba(0,0,0,0.5);"></video>
+    
+    <!-- Controls -->
+    <div style="position: absolute; bottom: 30px; display: flex; gap: 20px;">
+        <button id="end-call-btn" style="width: 60px; height: 60px; border-radius: 50%; border: none; background: #ff3b30; color: white; cursor: pointer; font-size: 24px;"><i class="fas fa-phone-slash"></i></button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    window.WEBRTC_ICE_SERVERS = {{ webrtc_ice_servers | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/chat.js', v=3) }}"></script>
+{% endblock %}

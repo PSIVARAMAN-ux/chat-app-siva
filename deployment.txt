@@ -1,0 +1,163 @@
+Render Deployment Guide (Step by Step)
+Project: Chat-app
+Checked on: March 10, 2026
+
+==================================================
+0) Deployment Readiness Status (Already Checked)
+==================================================
+1. Dependency install check:
+   - Command used: pip install --dry-run -r requirements.txt
+   - Result: PASS
+
+2. Python compile check:
+   - Key app/routes/tests compiled successfully
+   - Result: PASS
+
+3. Workflow tests:
+   - test_workflow.py: PASS
+   - test_sockets.py: PASS
+
+4. Render blueprint file:
+   - render.yaml exists and is usable.
+
+5. Important project hygiene:
+   - .gitignore added to avoid pushing venv, local DB, logs, runtime uploads.
+
+==================================================
+1) Important Rules Before You Upload
+==================================================
+1. Do NOT upload your current local venv folder.
+   - Keep only requirements.txt, not venv/.
+2. Do NOT upload local runtime DB files (instance/chat.db).
+3. Do NOT upload local logs.
+4. Do NOT upload user-generated upload files from static/uploads.
+5. Render deploys from GitHub repository (recommended), not from your local venv.
+
+==================================================
+2) What You Need Accounts For
+==================================================
+1. GitHub account
+2. Render account (sign in with GitHub is easiest)
+
+==================================================
+3) Prepare GitHub Repository (PowerShell)
+==================================================
+Run these commands inside project folder:
+
+git init
+git add .
+git commit -m "Prepare Render deployment"
+git branch -M main
+git remote add origin YOUR_GITHUB_REPO_URL
+git push -u origin main
+
+Notes:
+1. Because .gitignore is set, venv/local DB/logs/uploads will not be pushed.
+2. If Git says identity missing:
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+
+==================================================
+4) Sign In to Render and Connect Repo
+==================================================
+1. Go to https://render.com
+2. Sign in (prefer "Continue with GitHub")
+3. In Render dashboard click: New + -> Blueprint
+4. Choose your GitHub repo
+5. Render will detect render.yaml automatically
+6. Click Apply
+
+==================================================
+5) Environment Variables You Must Set
+==================================================
+Minimum required:
+1. SECRET_KEY
+   - Already auto-generated in render.yaml (good).
+
+Strongly recommended:
+2. DATABASE_URL
+   - Use Render PostgreSQL for persistence.
+   - If not set, app falls back to SQLite (data may be lost on redeploy/restart).
+
+For call reliability / scale:
+3. WEBRTC_ICE_SERVERS (JSON string with STUN/TURN list)
+   Example:
+   [{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:YOUR_TURN_HOST:3478","username":"TURN_USER","credential":"TURN_PASS"}]
+
+4. CALL_TIMEOUT_SECONDS
+   - Optional, default is 30.
+
+5. SOCKETIO_CORS_ALLOWED_ORIGINS
+   - Set to your Render app URL in production.
+   Example:
+   https://your-app-name.onrender.com
+
+6. SOCKETIO_MESSAGE_QUEUE (optional, for multi-instance scaling)
+   - Redis URL, only needed when you scale beyond one instance.
+
+==================================================
+6) Database Recommendation (Very Important)
+==================================================
+Recommended production path:
+1. In Render dashboard: New + -> PostgreSQL
+2. Create DB service
+3. Copy Internal Database URL
+4. Add as DATABASE_URL env var in your web service
+5. Redeploy
+
+Why:
+1. SQLite in instance/ is local filesystem data.
+2. On Render, local filesystem is not reliable long-term for persistent app data.
+
+==================================================
+7) Deploy and Verify
+==================================================
+1. Open your web service -> Manual Deploy -> Deploy latest commit (or auto deploy)
+2. Wait until status is Live
+3. Open service URL
+4. Verify:
+   - Registration/Login works
+   - Sending messages works
+   - Socket connection works
+   - Call signaling works (test with 2 users)
+
+==================================================
+8) Post-Deployment Checklist
+==================================================
+1. Keep Auto Deploy enabled.
+2. Use Render logs to watch errors.
+3. Rotate SECRET_KEY only if needed.
+4. Add TURN server credentials for stable voice/video in real networks.
+5. If scaling to multiple instances, set SOCKETIO_MESSAGE_QUEUE (Redis).
+
+==================================================
+9) Troubleshooting Quick Fixes
+==================================================
+Issue: Build fails on dependencies
+1. Re-check requirements.txt in repo
+2. Ensure no local venv files are committed
+
+Issue: App starts but login/messages fail
+1. Check DATABASE_URL configuration
+2. Check Render logs for SQLAlchemy errors
+
+Issue: Calls ring but do not connect
+1. Set WEBRTC_ICE_SERVERS with TURN server
+2. Verify browser mic/camera permissions
+
+Issue: 403 on POST/API
+1. Ensure CSRF token is being sent from frontend
+2. Clear browser cookies and login again
+
+==================================================
+10) Current Project Files Relevant to Render
+==================================================
+1. render.yaml
+2. requirements.txt
+3. app.py
+4. config.py
+5. routes/
+6. templates/
+7. static/
+
+This project is deployment-ready on Render with the above settings.

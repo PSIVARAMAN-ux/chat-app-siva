@@ -1,0 +1,51 @@
+# Render Environment Variables Template
+# Use this file as reference only (do NOT commit real secrets).
+# Set these in Render Dashboard -> Your Service -> Environment.
+
+############################################################
+# REQUIRED (minimum for secure deployment)
+############################################################
+
+# Generate a long random string (at least 32 chars)
+SECRET_KEY=REPLACE_WITH_STRONG_RANDOM_SECRET
+
+# Set to your live Render URL (or comma-separated list if multiple origins)
+# Example: https://your-app-name.onrender.com
+SOCKETIO_CORS_ALLOWED_ORIGINS=https://YOUR-APP-NAME.onrender.com
+
+
+############################################################
+# STRONGLY RECOMMENDED (production data + stable calls)
+############################################################
+
+# Render PostgreSQL internal connection URL
+# Example: postgresql+psycopg2://user:pass@host:5432/dbname
+DATABASE_URL=REPLACE_WITH_RENDER_POSTGRES_INTERNAL_URL
+
+# ICE server list in JSON format (single line)
+# Add TURN for reliable calls across mobile networks/NAT/firewalls
+# Example:
+# [{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:TURN_HOST:3478","username":"TURN_USER","credential":"TURN_PASS"}]
+WEBRTC_ICE_SERVERS=[{"urls":"stun:stun.l.google.com:19302"},{"urls":"stun:stun1.l.google.com:19302"}]
+
+# Call ring timeout in seconds (minimum 10)
+CALL_TIMEOUT_SECONDS=30
+
+
+############################################################
+# OPTIONAL (only if you scale to multiple app instances)
+############################################################
+
+# Redis URL used by Socket.IO message queue for multi-instance sync
+# Example: redis://default:password@host:6379/0
+SOCKETIO_MESSAGE_QUEUE=
+
+
+############################################################
+# PROVIDED BY RENDER / BLUEPRINT
+############################################################
+
+# Usually provided automatically by Render
+# PORT=(auto)
+# PYTHON_VERSION=3.10.0
+

@@ -1,0 +1,33 @@
+# Python cache / bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local runtime data
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+
+# User-generated uploads
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Local logs / temp files
+*.log
+server_out*.log
+server_err*.log
+
+# Env / secrets
+.env
+.env.*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

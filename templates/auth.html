@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <!-- Background Animated Shapes -->
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+
+    <div class="auth-card glass">
+        <div class="auth-header">
+            <h2>{{ 'Welcome Back' if is_login else 'Join Chatify' }}</h2>
+            <p>{{ 'Login to continue to your chats.' if is_login else 'Create an account and start chatting.' }}</p>
+        </div>
+
+        {% with messages = get_flashed_messages(category_filter=["error"]) %}
+            {% if messages %}
+                <div class="flash-messages">
+                {% for message in messages %}
+                    <div class="flash-message error">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('auth.login') if is_login else url_for('auth.register') }}" method="POST" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="input-group">
+                <i class="fas fa-user icon"></i>
+                <input type="text" name="username" placeholder="Username" required autocomplete="off">
+            </div>
+            
+            <div class="input-group">
+                <i class="fas fa-lock icon"></i>
+                <input type="password" name="password" placeholder="Password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary auth-submit">
+                {{ 'Login' if is_login else 'Sign Up' }}
+            </button>
+        </form>
+
+        <div class="auth-switch">
+            {% if is_login %}
+                <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Sign up here</a></p>
+            {% else %}
+                <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
