@@ -22,6 +22,7 @@ let currentCallerId = null;
 let currentCallId = null;
 let pendingOffer = null;
 let pendingRemoteIceCandidates = [];
+let pendingLocalIceCandidates = [];
 
 // Ringing Sound State
 let audioCtx = null;
@@ -135,7 +136,11 @@ function extensionForMime(mimeType, fallbackExt) {
 }
 
 function queueOrAddIceCandidate(candidate) {
-    if (!peerConnection || !candidate) return;
+    if (!candidate) return;
+    if (!peerConnection) {
+        pendingRemoteIceCandidates.push(candidate);
+        return;
+    }
     const remoteDescriptionSet = Boolean(peerConnection.remoteDescription && peerConnection.remoteDescription.type);
     if (!remoteDescriptionSet) {
         pendingRemoteIceCandidates.push(candidate);
@@ -158,6 +163,42 @@ async function flushPendingIceCandidates() {
         } catch (error) {
             console.error('Error flushing queued ICE candidate', error);
         }
+    }
+}
+
+function emitLocalIceCandidate(candidate) {
+    if (!candidate || !currentCallerId) return;
+    if (!currentCallId) {
+        pendingLocalIceCandidates.push(candidate);
+        return;
+    }
+    socket.emit('ice-candidate', {
+        call_id: currentCallId,
+        to: currentCallerId,
+        candidate: candidate
+    });
+}
+
+function flushPendingLocalIceCandidates() {
+    if (!socket || !socket.connected || !currentCallId || !currentCallerId || pendingLocalIceCandidates.length === 0) return;
+    const queued = [...pendingLocalIceCandidates];
+    pendingLocalIceCandidates = [];
+    queued.forEach((candidate) => emitLocalIceCandidate(candidate));
+}
+
+function attachRemoteStream(stream) {
+    if (!stream) return;
+    const remoteVideo = document.getElementById('remote-video');
+    if (!remoteVideo) return;
+    if (remoteVideo.srcObject !== stream) {
+        remoteVideo.srcObject = stream;
+    }
+    remoteVideo.muted = false;
+    const playPromise = remoteVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((error) => {
+            console.warn('Remote media autoplay was blocked:', error);
+        });
     }
 }
 
@@ -1003,6 +1044,7 @@ function setupWebRTCSockets() {
     socket.on('call-initiated', (data) => {
         if (!data || typeof data !== 'object') return;
         currentCallId = data.call_id || currentCallId;
+        flushPendingLocalIceCandidates();
     });
 
     socket.on('call-made', async (data) => {
@@ -1012,6 +1054,7 @@ function setupWebRTCSockets() {
         isVideoCallActive = Boolean(data.is_video);
         pendingOffer = data.offer || null;
         pendingRemoteIceCandidates = [];
+        pendingLocalIceCandidates = [];
         
         document.getElementById('caller-name-display').innerText = data.caller_name || "Unknown";
         document.getElementById('incoming-call-modal').classList.remove('hidden');
@@ -1036,7 +1079,7 @@ function setupWebRTCSockets() {
 
     socket.on('ice-candidate', async (data) => {
         if (data?.call_id && currentCallId && data.call_id !== currentCallId) return;
-        if (!peerConnection) return;
+        if (!data?.candidate) return;
         queueOrAddIceCandidate(data.candidate);
     });
 
@@ -1084,6 +1127,8 @@ document.addEventListener('DOMContentLoaded', () => {
         currentCallId = null;
         currentCallerId = null;
         pendingOffer = null;
+        pendingRemoteIceCandidates = [];
+        pendingLocalIceCandidates = [];
     });
     
     // Active Call End Button
@@ -1119,6 +1164,7 @@ async function initiateCall(isVideo) {
     currentCallId = null;
     pendingOffer = null;
     pendingRemoteIceCandidates = [];
+    pendingLocalIceCandidates = [];
     
     document.getElementById('active-call-overlay').classList.remove('hidden');
     document.getElementById('active-call-status').innerText = "Calling...";
@@ -1186,20 +1232,25 @@ async function setupRealTimeConnection() {
         
         // Handle incoming ICE candidates
         peerConnection.onicecandidate = event => {
-            if (event.candidate && currentCallerId && currentCallId) {
-                socket.emit('ice-candidate', {
-                    call_id: currentCallId,
-                    to: currentCallerId,
-                    candidate: event.candidate
-                });
-            }
+            if (!event.candidate) return;
+            emitLocalIceCandidate(event.candidate);
         };
         
         // Handle incoming media stream
         peerConnection.ontrack = event => {
-            const remoteVideo = document.getElementById('remote-video');
-            if (remoteVideo.srcObject !== event.streams[0]) {
-                remoteVideo.srcObject = event.streams[0];
+            const remoteStream = Array.isArray(event.streams) && event.streams.length > 0
+                ? event.streams[0]
+                : null;
+
+            if (remoteStream) {
+                attachRemoteStream(remoteStream);
+            } else {
+                const remoteVideo = document.getElementById('remote-video');
+                const stream = remoteVideo && remoteVideo.srcObject instanceof MediaStream
+                    ? remoteVideo.srcObject
+                    : new MediaStream();
+                stream.addTrack(event.track);
+                attachRemoteStream(stream);
             }
             document.getElementById('active-call-status').innerText = ""; // Hide Calling text once connected
         };
@@ -1238,6 +1289,7 @@ function endCall(emitSignal = true) {
     currentCallId = null;
     pendingOffer = null;
     pendingRemoteIceCandidates = [];
+    pendingLocalIceCandidates = [];
     isVideoCallActive = false;
     document.getElementById('active-call-status').innerText = "";
 }
